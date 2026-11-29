@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import BeachBackground from './components/BeachBackground'
 import Footer from './components/Footer'
 import Header from './components/Header'
@@ -16,6 +16,17 @@ export default function App() {
   const route = useHashRoute()
   const session = useSession()
   const [recovering, setRecovering] = useState(authRedirect.recovery)
+
+  // A tela de "Criar nova senha" vale só até a pessoa sair dela: navegar para outra página
+  // ou deslogar encerra o modo de recuperação. O Supabase troca o hash para '' ao consumir
+  // o token do link, então hash vazio não conta como navegação.
+  useEffect(() => {
+    if (!recovering) return
+    const onHash = () => { if (window.location.hash.replace('#', '')) setRecovering(false) }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [recovering])
+  useEffect(() => { if (session === null) setRecovering(false) }, [session])
   const isReveal = route.name === 'reveal' || route.name === 'short'
 
   let content
