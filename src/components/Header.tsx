@@ -13,6 +13,7 @@ export default function Header({ email }: { email?: string }) {
       {email && (
         <div className="flex items-center gap-3 rounded-2xl bg-white/75 py-1.5 pl-4 pr-1.5 text-sm shadow-sm ring-1 ring-black/5 backdrop-blur-md">
           <span className="hidden text-slate-600 sm:inline">{email}</span>
+          <a href="#/senha" className="btn-ghost">Trocar senha</a>
           <button type="button" className="btn-ghost" onClick={() => supabase?.auth.signOut()}>Sair</button>
         </div>
       )}

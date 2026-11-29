@@ -29,7 +29,10 @@ GitHub Pages (site estático)  ──►  Supabase (Postgres + login)
 3. Vá em **Authentication → Sign In / Providers → Email**:
    - deixe **Email** habilitado;
    - **desligue “Confirm email”**. O servidor de e-mail padrão do Supabase só envia para membros do projeto, então a confirmação não chegaria para outros organizadores.
-4. Vá em **Project Settings → API** e copie a **Project URL** e a **anon public key**.
+4. Para o **“Esqueci minha senha”** funcionar:
+   - em **Authentication → Emails → SMTP Settings**, configure um SMTP próprio (Resend, Brevo, e-mail da Hostinger etc.). Sem isso, o Supabase só envia e-mails para membros do projeto;
+   - em **Authentication → URL Configuration**, defina o **Site URL** como `https://tirasecreta.site` e adicione `https://tirasecreta.site/**` e `http://localhost:5173/**` em **Redirect URLs**.
+5. Vá em **Project Settings → API** e copie a **Project URL** e a **anon public key**.
 
 ### 2. GitHub
 1. A URL e a chave publishable do projeto ficam em [`src/lib/supabase.ts`](src/lib/supabase.ts). Elas são públicas por design: vão no JavaScript do site, e quem protege os dados são as políticas RLS. Para usar outro projeto Supabase, troque esses valores ou crie as variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` em **Settings → Secrets and variables → Actions → Variables**.

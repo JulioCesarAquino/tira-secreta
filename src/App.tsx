@@ -1,11 +1,13 @@
+import { useState } from 'react'
 import BeachBackground from './components/BeachBackground'
 import Footer from './components/Footer'
 import Header from './components/Header'
 import { useHashRoute } from './hooks/useHashRoute'
 import { useSession } from './hooks/useSession'
-import { supabase } from './lib/supabase'
+import { authRedirect, supabase } from './lib/supabase'
 import Dashboard from './pages/Dashboard'
 import EventEditor from './pages/EventEditor'
+import ChangePassword from './pages/ChangePassword'
 import Login from './pages/Login'
 import Reveal from './pages/Reveal'
 import SetupNeeded from './pages/SetupNeeded'
@@ -13,6 +15,7 @@ import SetupNeeded from './pages/SetupNeeded'
 export default function App() {
   const route = useHashRoute()
   const session = useSession()
+  const [recovering, setRecovering] = useState(authRedirect.recovery)
   const isReveal = route.name === 'reveal' || route.name === 'short'
 
   let content
@@ -21,6 +24,8 @@ export default function App() {
   else if (!supabase) content = <SetupNeeded />
   else if (session === undefined) content = <p className="mt-16 text-center text-slate-500">Carregando…</p>
   else if (!session) content = <Login />
+  else if (recovering) content = <ChangePassword email={session.user.email ?? ''} recovery onDone={() => setRecovering(false)} />
+  else if (route.name === 'password') content = <ChangePassword email={session.user.email ?? ''} />
   else if (route.name === 'event') content = <EventEditor key={route.id ?? 'new'} id={route.id} />
   else content = <Dashboard />
 

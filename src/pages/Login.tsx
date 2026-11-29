@@ -1,10 +1,21 @@
 import { useState } from 'react'
-import { requireSupabase } from '../lib/supabase'
+import { authRedirect, requireSupabase } from '../lib/supabase'
 
 const messages: Record<string, string> = {
   'Invalid login credentials': 'E-mail ou senha incorretos.',
   'User already registered': 'Este e-mail já tem conta. Entre com sua senha.',
   'Email not confirmed': 'Confirme seu e-mail pelo link que enviamos antes de entrar.',
+}
+
+const translate = (msg: string) =>
+  messages[msg] ??
+  (msg.startsWith('For security purposes') ? 'Aguarde alguns segundos antes de pedir outro link.' : msg)
+
+/** Mostrado uma vez quando o link de recuperação de senha volta com erro (expirado ou já usado). */
+function takeLinkError(): string {
+  if (!authRedirect.error) return ''
+  authRedirect.error = null
+  return 'Esse link de redefinição expirou ou já foi usado. Peça um novo em “Esqueci minha senha”.'
 }
 
 type IconName = 'wave' | 'users' | 'shuffle' | 'history' | 'link'
@@ -31,13 +42,19 @@ function Icon({ name, className }: { name: IconName; className?: string }) {
   )
 }
 
+type Mode = 'login' | 'signup' | 'forgot'
+const titles: Record<Mode, string> = { login: 'Entrar', signup: 'Criar conta', forgot: 'Esqueci minha senha' }
+const submitLabels: Record<Mode, string> = { login: 'Entrar', signup: 'Criar conta', forgot: 'Enviar link' }
+
 export default function Login() {
-  const [mode, setMode] = useState<'login' | 'signup'>('login')
+  const [mode, setMode] = useState<Mode>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(takeLinkError)
   const [info, setInfo] = useState('')
+
+  const switchTo = (m: Mode) => { setMode(m); setError(''); setInfo('') }
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -45,12 +62,20 @@ export default function Login() {
     setError('')
     setInfo('')
     const auth = requireSupabase().auth
+    if (mode === 'forgot') {
+      const { error } = await auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + window.location.pathname,
+      })
+      setBusy(false)
+      if (error) return setError(translate(error.message))
+      return setInfo('Se existir uma conta com esse e-mail, enviamos um link para criar uma nova senha. Confira também o spam.')
+    }
     const { data, error } =
       mode === 'login'
         ? await auth.signInWithPassword({ email, password })
         : await auth.signUp({ email, password })
     setBusy(false)
-    if (error) return setError(messages[error.message] ?? error.message)
+    if (error) return setError(translate(error.message))
     if (mode === 'signup' && !data.session) setInfo('Conta criada! Confirme pelo link enviado ao seu e-mail e depois entre.')
   }
 
@@ -84,27 +109,37 @@ export default function Login() {
       </div>
 
       <form onSubmit={submit} className="card space-y-4">
-        <h2 className="font-display text-2xl font-extrabold text-ocean-700">{mode === 'login' ? 'Entrar' : 'Criar conta'}</h2>
+        <h2 className="font-display text-2xl font-extrabold text-ocean-700">{titles[mode]}</h2>
+        {mode === 'forgot' && <p className="text-sm text-slate-600">Informe seu e-mail e enviaremos um link para criar uma nova senha.</p>}
         <div>
           <label className="label" htmlFor="email">E-mail</label>
           <input id="email" type="email" required autoComplete="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
-        <div>
-          <label className="label" htmlFor="password">Senha</label>
-          <input
-            id="password" type="password" required minLength={6}
-            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-            className="input" value={password} onChange={(e) => setPassword(e.target.value)}
-          />
-        </div>
+        {mode !== 'forgot' && (
+          <div>
+            <div className="flex items-baseline justify-between">
+              <label className="label" htmlFor="password">Senha</label>
+              {mode === 'login' && (
+                <button type="button" className="mb-1 text-xs font-semibold text-ocean-600 hover:underline" onClick={() => switchTo('forgot')}>
+                  Esqueci minha senha
+                </button>
+              )}
+            </div>
+            <input
+              id="password" type="password" required minLength={6}
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              className="input" value={password} onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+        )}
         {error && <p className="rounded-lg bg-coral-500/10 px-3 py-2 text-sm text-coral-500" role="alert">{error}</p>}
         {info && <p className="rounded-lg bg-ocean-500/10 px-3 py-2 text-sm text-ocean-700">{info}</p>}
         <button type="submit" disabled={busy} className="btn-sun w-full py-3">
-          {busy ? 'Aguarde…' : mode === 'login' ? 'Entrar' : 'Criar conta'}
+          {busy ? 'Aguarde…' : submitLabels[mode]}
         </button>
         <p className="text-center text-sm text-slate-500">
-          {mode === 'login' ? 'Ainda não tem conta?' : 'Já tem conta?'}{' '}
-          <button type="button" className="font-semibold text-ocean-600 hover:underline" onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(''); setInfo('') }}>
+          {mode === 'login' ? 'Ainda não tem conta?' : mode === 'signup' ? 'Já tem conta?' : 'Lembrou a senha?'}{' '}
+          <button type="button" className="font-semibold text-ocean-600 hover:underline" onClick={() => switchTo(mode === 'login' ? 'signup' : 'login')}>
             {mode === 'login' ? 'Criar conta' : 'Entrar'}
           </button>
         </p>
