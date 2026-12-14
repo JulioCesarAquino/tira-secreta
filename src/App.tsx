@@ -10,6 +10,7 @@ import EventEditor from './pages/EventEditor'
 import ChangePassword from './pages/ChangePassword'
 import Login from './pages/Login'
 import Reveal from './pages/Reveal'
+import ServiceUnavailable from './pages/ServiceUnavailable'
 import SetupNeeded from './pages/SetupNeeded'
 
 export default function App() {
@@ -34,6 +35,7 @@ export default function App() {
   else if (route.name === 'short') content = <Reveal key={route.code} shortCode={route.code} />
   else if (!supabase) content = <SetupNeeded />
   else if (session === undefined) content = <p className="mt-16 text-center text-slate-500">Carregando…</p>
+  else if (session === 'unavailable') content = <ServiceUnavailable />
   else if (!session) content = <Login />
   else if (recovering) content = <ChangePassword email={session.user.email ?? ''} recovery onDone={() => setRecovering(false)} />
   else if (route.name === 'password') content = <ChangePassword email={session.user.email ?? ''} />
@@ -43,7 +45,7 @@ export default function App() {
   return (
     <div className="relative flex min-h-screen flex-col text-slate-800">
       <BeachBackground />
-      <Header email={!isReveal ? session?.user.email : undefined} />
+      <Header email={!isReveal && session && session !== 'unavailable' ? session.user.email : undefined} />
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-12">{content}</main>
       <Footer />
     </div>
