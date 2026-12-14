@@ -8,7 +8,7 @@ import { getEvent, saveEvent, type RevealRow } from '../lib/api'
 import { MAX_PARTICIPANTS, MIN_PARTICIPANTS } from '../lib/config'
 import { openPayload, sealShort } from '../lib/crypto'
 import { drawPairs, ImpossibleDrawError } from '../lib/draw'
-import { isLongLink, shortRevealUrl } from '../lib/links'
+import { isLongLink, shortRevealUrl, withCurrentAddress } from '../lib/links'
 import type { EventDraft, GeneratedLink } from '../lib/types'
 
 const newDraft = (): EventDraft => ({
@@ -138,7 +138,7 @@ export default function EventEditor({ id }: { id?: string }) {
 
   const links: GeneratedLink[] = draft.participants
     .filter((p) => p.revealUrl)
-    .map((p) => ({ participantId: p.id, name: p.name, email: p.email, url: p.revealUrl! }))
+    .map((p) => ({ participantId: p.id, name: p.name, email: p.email, url: withCurrentAddress(p.revealUrl!) }))
 
   /** Converte links longos já enviados em curtos — mesmo resultado, sem novo sorteio. */
   const shorten = async () => {

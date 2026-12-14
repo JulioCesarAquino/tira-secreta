@@ -12,6 +12,17 @@ export function shortRevealUrl(code: string): string {
   return `${origin}${pathname}#/s/${code}`
 }
 
+/**
+ * Links salvos guardam o endereço da época em que foram gerados (ex.: o antigo
+ * github.io). Ao exibir, mantemos só o trecho depois do # e usamos o endereço atual.
+ */
+export function withCurrentAddress(url: string): string {
+  const hash = url.indexOf('#')
+  if (hash < 0) return url
+  const { origin, pathname } = window.location
+  return `${origin}${pathname}${url.slice(hash)}`
+}
+
 export const isLongLink = (url: string) => url.includes('#/r/')
 
 export function mailtoHref(link: GeneratedLink, eventName: string): string {
