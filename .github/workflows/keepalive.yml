@@ -1,5 +1,5 @@
 # O plano grátis do Supabase pausa projetos sem atividade por 7 dias.
-# Esta tarefa faz uma consulta leve 2x por semana para mantê-lo ativo.
+# Esta tarefa faz uma consulta leve ao banco 2x por semana para mantê-lo ativo.
 name: Manter Supabase ativo
 
 on:
@@ -16,8 +16,12 @@ jobs:
           URL: ${{ vars.VITE_SUPABASE_URL || 'https://rqjmhkxdbsvhjqylgwrj.supabase.co' }}
           KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'sb_publishable_2LWkf_Z1b01urJsU8qWqlw_Ct3MmgC8' }}
         run: |
-          code=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/rpc/save_event" \
-            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{}')
-          echo "HTTP $code"
-          # 401/403/404 são esperados (anônimo não tem permissão) — o importante é o banco responder
-          case "$code" in 2*|4*) exit 0 ;; *) exit 1 ;; esac
+          # get_reveal é liberada para anônimos e executa um SELECT de verdade no Postgres.
+          # (Chamar uma função que o anônimo não pode usar é barrado antes de chegar ao
+          # banco e não conta como atividade — foi assim que o projeto acabou pausado.)
+          code=$(curl -s -o /tmp/resp -w "%{http_code}" "$URL/rest/v1/rpc/get_reveal" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+            -d '{"p_id":"keepalive"}')
+          echo "HTTP $code"; cat /tmp/resp; echo
+          # Só 2xx conta: qualquer outra resposta falha a tarefa e o GitHub avisa por e-mail.
+          case "$code" in 2*) exit 0 ;; *) exit 1 ;; esac
